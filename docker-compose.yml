@@ -1,0 +1,33 @@
+services:
+  solr:
+    image: solr:9
+    container_name: solr
+    ports:
+      - "8983:8983"
+    volumes:
+      - solr_data:/var/solr
+    # コア "mycore" を起動時に自動作成
+    command:
+      - solr-precreate
+      - mycore
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8983/solr/mycore/admin/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    # Spring Boot 4 (Java 17+ 必須)。同階層の Dockerfile からビルド
+    build: .
+    container_name: springboot-app
+    ports:
+      - "8080:8080"
+    environment:
+      # application.properties で ${SOLR_URL} または spring.solr.url などから参照
+      SOLR_URL: http://solr:8983/solr/mycore
+    depends_on:
+      solr:
+        condition: service_healthy
+
+volumes:
+  solr_data:
