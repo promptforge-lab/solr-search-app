@@ -7,19 +7,27 @@ Spring Boot 4 (Java 21) + Thymeleaf keyword search UI on Apache Solr 9 via SolrJ
 ## Commands
 
 ```
-docker compose up -d --build          # Solr (8983) + app (8080)
+docker compose up -d --build          # PostgreSQL (5432) + Solr (8983) + app (8080)
 docker compose up -d --build app      # rebuild only the app after Java changes
-mvn -B clean package -DskipTests      # build the jar locally
-mvn spring-boot:run                   # run locally; needs Solr at http://localhost:8983/solr/mycore
+docker compose restart app            # re-run the DB -> Solr reindex after editing DB rows
+mvn -B clean verify                   # tests + JaCoCo coverage check (what CI runs)
+mvn test -Dtest=SearchServiceTest     # a single test class (add #method for one method)
+mvn spring-boot:run                   # needs Solr (localhost:8983/solr/mycore) and PostgreSQL (localhost:5432/appdb)
 ```
 
-No tests exist yet. Solr data and its auto-created schema persist in the `solr_data` volume across `docker compose down`; reset the core with `docker compose down -v`.
+`docker compose down -v` deletes both volumes (`solr_data`: core and auto-created schema; `db_data`: DB, so `db/init.sql` runs again).
+
+## Testing
+
+- `mvn verify` fails unless JaCoCo reports 100% branch (C2) and line coverage (`pom.xml`).
+- Test through public methods only, with `SolrClient`/`JdbcClient` mocked; schema and SQL mistakes are therefore not caught.
 
 ## Architecture
 
-- `SolrConfig` creates one `HttpSolrClient` from `solr.url`; docker-compose overrides it via the `SOLR_URL` env var.
+- `SolrConfig` creates one `HttpSolrClient` from `solr.url`; docker-compose sets it via `SOLR_URL` (datasource: `DB_URL`/`DB_USER`/`DB_PASSWORD`; defaults point to localhost).
+- PostgreSQL is the source of truth; Solr is a rebuildable derivative. `db/init.sql` creates `articles` and seeds 4 rows on the first container start only.
+- `DatabaseIndexer` (a `CommandLineRunner`) runs only at app startup: reads all `articles` rows, does `deleteByQuery *:*`, adds every row, commits. Failures are logged as warnings, not thrown.
 - `GET /?q=&page=` -> `SearchController` -> `SearchService.search` -> Solr `/select`, rendered by `templates/search.html`. The URL parameter is `q`, but the Java variable is `keyword`.
-- `SampleDataLoader` upserts 4 sample documents on every startup. Remove it before using real data.
 
 ## Solr specifics
 
@@ -29,8 +37,9 @@ No tests exist yet. Solr data and its auto-created schema persist in the `solr_d
 
 ## Conventions
 
-- No abbreviated names in Java (`solrQuery`, not `q`; `queryResponse`, not `res`). Prefer SolrJ constants (`CommonParams.DEFTYPE`, `DisMaxParams.QF`) over raw parameter-name strings.
+- No abbreviated names in Java (`solrQuery`, not `q`; `queryResponse`, not `res`). Prefer SolrJ constants (`DisMaxParams.QF`) over raw parameter-name strings; SolrJ 9.9 has no `defType` constant, so `SearchService` defines its own.
 - Commit messages: English, Conventional Commits (`feat: ...`).
+- When updating this file, review it for redundancy first: delete duplicated, obvious, or stale lines instead of only appending.
 
 ## CodeGraph
 
