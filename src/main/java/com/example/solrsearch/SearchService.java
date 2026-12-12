@@ -9,7 +9,6 @@ import org.apache.solr.client.solrj.SolrQuery;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.common.SolrDocument;
-import org.apache.solr.common.params.CommonParams;
 import org.apache.solr.common.params.DisMaxParams;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +18,9 @@ public class SearchService {
     public record Hit(String id, String title, String content) {}
 
     public record Result(long totalHits, long elapsedMilliseconds, List<Hit> hits) {}
+
+    // SolrJ 9.9 には defType の定数が無いためリテラルで定義する
+    private static final String DEFTYPE_PARAMETER = "defType";
 
     private final SolrClient solrClient;
 
@@ -30,7 +32,7 @@ public class SearchService {
         SolrQuery solrQuery = new SolrQuery(keyword);
         // _default configset には default field も _text_ も無いため、
         // extended dismax パーサで検索対象フィールドを明示する
-        solrQuery.set(CommonParams.DEFTYPE, "edismax");
+        solrQuery.set(DEFTYPE_PARAMETER, "edismax");
         solrQuery.set(DisMaxParams.QF, "title^2 content");
         solrQuery.setStart(startPosition);
         solrQuery.setRows(rowCount);

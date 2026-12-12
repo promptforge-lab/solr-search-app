@@ -16,6 +16,25 @@ services:
       timeout: 5s
       retries: 10
 
+  db:
+    image: postgres:17
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # 初回起動時のみ実行されるテーブル作成・初期データ投入
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   app:
     # Spring Boot 4 (Java 17+ 必須)。同階層の Dockerfile からビルド
     build: .
@@ -25,9 +44,15 @@ services:
     environment:
       # application.properties で ${SOLR_URL} または spring.solr.url などから参照
       SOLR_URL: http://solr:8983/solr/mycore
+      DB_URL: jdbc:postgresql://db:5432/appdb
+      DB_USER: app
+      DB_PASSWORD: app
     depends_on:
+      db:
+        condition: service_healthy
       solr:
         condition: service_healthy
 
 volumes:
   solr_data:
+  db_data:
