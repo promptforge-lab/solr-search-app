@@ -17,9 +17,16 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # テストは未整備なので、コンパイルとパッケージングが通るかを確認する
-      - name: Build
-        run: mvn -B clean package
+      # テスト実行に加え、JaCoCo で C2(分岐網羅)と行カバレッジ 100% を強制する
+      - name: Build and test
+        run: mvn -B clean verify
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
 
   docker:
     runs-on: ubuntu-latest
