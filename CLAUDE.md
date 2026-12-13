@@ -38,6 +38,7 @@ mvn spring-boot:run                   # needs Solr (localhost:8983/solr/mycore) 
 ## Conventions
 
 - No abbreviated names in Java (`solrQuery`, not `q`; `queryResponse`, not `res`). Prefer SolrJ constants (`DisMaxParams.QF`) over raw parameter-name strings; SolrJ 9.9 has no `defType` constant, so `SearchService` defines its own.
+- Early returns: handle invalid/empty cases first and return (or throw) immediately; keep the main path un-nested (see `SearchController.search`). Avoid `else` after a return.
 - Commit messages: English, Conventional Commits (`feat: ...`).
 - When updating this file, review it for redundancy first: delete duplicated, obvious, or stale lines instead of only appending.
 
