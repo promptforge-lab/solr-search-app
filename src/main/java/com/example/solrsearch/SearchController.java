@@ -21,16 +21,18 @@ public class SearchController {
                          @RequestParam(name = "page", defaultValue = "1") int requestedPage,
                          Model model) {
         model.addAttribute("keyword", keyword);
-        if (!keyword.isBlank()) {
-            int currentPage = Math.max(requestedPage, 1);
-            try {
-                var result = searchService.search(keyword.trim(), (currentPage - 1) * PAGE_SIZE, PAGE_SIZE);
-                model.addAttribute("result", result);
-                model.addAttribute("currentPage", currentPage);
-                model.addAttribute("totalPages", (int) Math.ceil(result.totalHits() / (double) PAGE_SIZE));
-            } catch (Exception exception) {
-                model.addAttribute("error", "検索に失敗しました: " + exception.getMessage());
-            }
+        if (keyword.isBlank()) {
+            return "search";
+        }
+
+        int currentPage = Math.max(requestedPage, 1);
+        try {
+            var result = searchService.search(keyword.trim(), (currentPage - 1) * PAGE_SIZE, PAGE_SIZE);
+            model.addAttribute("result", result);
+            model.addAttribute("currentPage", currentPage);
+            model.addAttribute("totalPages", (int) Math.ceil(result.totalHits() / (double) PAGE_SIZE));
+        } catch (Exception exception) {
+            model.addAttribute("error", "検索に失敗しました: " + exception.getMessage());
         }
         return "search";
     }
