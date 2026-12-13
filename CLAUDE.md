@@ -24,10 +24,10 @@ mvn spring-boot:run                   # needs Solr (localhost:8983/solr/mycore) 
 
 ## Architecture
 
-- `SolrConfig` creates one `HttpSolrClient` from `solr.url`; docker-compose sets it via `SOLR_URL` (datasource: `DB_URL`/`DB_USER`/`DB_PASSWORD`; defaults point to localhost).
+- `SolrConfig` creates two `HttpSolrClient`s (Solr 9: `solr9.url`/`SOLR9_URL`, Solr 6: `solr6.url`/`SOLR6_URL`, host port 8984) (datasource: `DB_URL`/`DB_USER`/`DB_PASSWORD`; defaults point to localhost).
 - PostgreSQL is the source of truth; Solr is a rebuildable derivative. `db/init.sql` creates `articles` and seeds 4 rows on the first container start only.
-- `DatabaseIndexer` (a `CommandLineRunner`) runs only at app startup: reads all `articles` rows, does `deleteByQuery *:*`, adds every row, commits. Failures are logged as warnings, not thrown.
-- `GET /?q=&page=` -> `SearchController` -> `SearchService.search` -> Solr `/select`, rendered by `templates/search.html`. The URL parameter is `q`, but the Java variable is `keyword`.
+- `DatabaseIndexer` (a `CommandLineRunner`) runs only at app startup: reads all `articles` rows, then for each Solr does `deleteByQuery *:*`, commits, forces `title`/`content` to `text_general` via the Schema API (Solr 6 schemaless creates them as non-tokenized `strings`, so nothing matched), adds every row, commits. Failures are logged as warnings, not thrown; one Solr failing does not skip the other.
+- `GET /?q=&page=` -> `SearchController` -> `Solr9SearchService` and `Solr6SearchService` (both extend the abstract `SearchService`; each fails independently) -> Solr `/select`, rendered side by side by `templates/search.html`. The URL parameter is `q`, but the Java variable is `keyword`.
 
 ## Solr specifics
 

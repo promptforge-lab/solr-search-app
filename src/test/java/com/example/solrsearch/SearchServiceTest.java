@@ -19,7 +19,7 @@ import org.mockito.ArgumentCaptor;
 class SearchServiceTest {
 
     private final SolrClient solrClient = mock(SolrClient.class);
-    private final SearchService searchService = new SearchService(solrClient);
+    private final SearchService searchService = new Solr9SearchService(solrClient);
 
     private void stubResponse(SolrDocumentList documents, int elapsedMilliseconds) throws Exception {
         QueryResponse queryResponse = mock(QueryResponse.class);
@@ -76,5 +76,17 @@ class SearchServiceTest {
 
         assertThat(result.hits()).isEmpty();
         assertThat(result.totalHits()).isZero();
+    }
+
+    @Test
+    void solr6SearchServiceSharesTheSearchLogic() throws Exception {
+        SolrDocumentList documents = new SolrDocumentList();
+        documents.setNumFound(0);
+        stubResponse(documents, 1);
+
+        SearchService.Result result = new Solr6SearchService(solrClient).search("solr", 0, 10);
+
+        assertThat(result.totalHits()).isEqualTo(0);
+        verify(solrClient).query(any(SolrQuery.class));
     }
 }

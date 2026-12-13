@@ -16,6 +16,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # 比較用の Solr 6(ホスト側ポートは 8984)
+  solr6:
+    image: solr:6
+    # arm64 イメージが無いため amd64 をエミュレーションで動かす(Apple Silicon 向け)
+    platform: linux/amd64
+    container_name: solr6
+    ports:
+      - "8984:8983"
+    volumes:
+      - solr6_data:/opt/solr/server/solr
+    command:
+      - solr-precreate
+      - mycore
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8983/solr/mycore/admin/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   db:
     image: postgres:17
     container_name: postgres
@@ -42,8 +61,8 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # application.properties で ${SOLR_URL} または spring.solr.url などから参照
-      SOLR_URL: http://solr:8983/solr/mycore
+      SOLR9_URL: http://solr:8983/solr/mycore
+      SOLR6_URL: http://solr6:8983/solr/mycore
       DB_URL: jdbc:postgresql://db:5432/appdb
       DB_USER: app
       DB_PASSWORD: app
@@ -52,7 +71,10 @@ services:
         condition: service_healthy
       solr:
         condition: service_healthy
+      solr6:
+        condition: service_healthy
 
 volumes:
   solr_data:
+  solr6_data:
   db_data:

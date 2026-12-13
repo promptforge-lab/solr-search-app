@@ -10,10 +10,12 @@ import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.common.SolrDocument;
 import org.apache.solr.common.params.DisMaxParams;
-import org.springframework.stereotype.Service;
 
-@Service
-public class SearchService {
+/**
+ * Solr 検索の共通処理。Solr のバージョンごとに挙動を変えたくなったら、
+ * サブクラス(Solr9SearchService / Solr6SearchService)側でオーバーライドする。
+ */
+public abstract class SearchService {
 
     public record Hit(String id, String title, String content) {}
 
@@ -24,7 +26,7 @@ public class SearchService {
 
     private final SolrClient solrClient;
 
-    public SearchService(SolrClient solrClient) {
+    protected SearchService(SolrClient solrClient) {
         this.solrClient = solrClient;
     }
 

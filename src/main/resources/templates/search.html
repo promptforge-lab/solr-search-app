@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solr 検索</title>
   <style>
-    body { font-family: sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    body { font-family: sans-serif; max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
     form { display: flex; gap: .5rem; }
     input[type=text] { flex: 1; padding: .5rem; font-size: 1rem; }
     button { padding: .5rem 1rem; font-size: 1rem; }
@@ -13,6 +13,9 @@
     .hit { margin-bottom: 1.2rem; }
     .hit h3 { margin: 0; }
     .error { color: #b00; }
+    .panes { display: flex; gap: 2rem; }
+    .pane { flex: 1; min-width: 0; }
+    .pane h2 { border-bottom: 2px solid #ccc; padding-bottom: .3rem; }
     .pager { display: flex; gap: 1rem; margin-top: 1.5rem; }
   </style>
 </head>
@@ -23,21 +26,25 @@
     <button type="submit">検索</button>
   </form>
 
-  <p class="error" th:if="${error}" th:text="${error}"></p>
-
-  <div th:if="${result}">
-    <p class="meta" th:text="|${result.totalHits()} 件ヒット (${result.elapsedMilliseconds()} ms)|"></p>
-    <p th:if="${result.totalHits() == 0}">該当する文書はありません。</p>
-    <div class="hit" th:each="h : ${result.hits()}">
-      <h3 th:text="${h.title()}">タイトル</h3>
-      <div th:text="${h.content()}">本文</div>
+  <div class="panes" th:if="${solr9}">
+    <div class="pane" th:each="pane : ${ {'Solr 9', 'Solr 6'} }" th:with="data=${pane == 'Solr 9' ? solr9 : solr6}">
+      <h2 th:text="${pane}">Solr</h2>
+      <p class="error" th:if="${data.error()}" th:text="${data.error()}"></p>
+      <div th:if="${data.result()}">
+        <p class="meta" th:text="|${data.result().totalHits()} 件ヒット (${data.result().elapsedMilliseconds()} ms)|"></p>
+        <p th:if="${data.result().totalHits() == 0}">該当する文書はありません。</p>
+        <div class="hit" th:each="h : ${data.result().hits()}">
+          <h3 th:text="${h.title()}">タイトル</h3>
+          <div th:text="${h.content()}">本文</div>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <div class="pager" th:if="${totalPages > 1}">
-      <a th:if="${currentPage > 1}" th:href="@{/(q=${keyword},page=${currentPage - 1})}">&laquo; 前へ</a>
-      <span th:text="|${currentPage} / ${totalPages}|"></span>
-      <a th:if="${currentPage < totalPages}" th:href="@{/(q=${keyword},page=${currentPage + 1})}">次へ &raquo;</a>
-    </div>
+  <div class="pager" th:if="${solr9 != null and totalPages > 1}">
+    <a th:if="${currentPage > 1}" th:href="@{/(q=${keyword},page=${currentPage - 1})}">&laquo; 前へ</a>
+    <span th:text="|${currentPage} / ${totalPages}|"></span>
+    <a th:if="${currentPage < totalPages}" th:href="@{/(q=${keyword},page=${currentPage + 1})}">次へ &raquo;</a>
   </div>
 </body>
 </html>
